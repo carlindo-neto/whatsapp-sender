@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WhatsApp Sender — Modo Seguro</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+
+  <div class="bg-blobs">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+  </div>
+
+  <div class="app-wrap" id="screen-setup">
+
+    <!-- ══ HEADER ══════════════════════════════════════════════════════ -->
+    <header class="app-header">
+      <div class="header-logo">
+        <svg viewBox="0 0 24 24" class="logo-svg">
+          <path
+            d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"
+            fill="currentColor" />
+          <path
+            d="M11.939 1C5.896 1 1 5.896 1 11.939c0 2.087.581 4.038 1.591 5.7L1 23l5.527-1.55A10.892 10.892 0 0011.94 23C17.98 23 23 18.08 23 11.939 23 5.897 17.98 1 11.939 1zm0 19.963a9.021 9.021 0 01-4.601-1.26l-.33-.196-3.28.919.92-3.203-.213-.344a9.012 9.012 0 01-1.459-4.94c0-4.984 4.056-9.04 9.04-9.04 4.984 0 9.04 4.056 9.04 9.04 0 4.984-4.056 9.024-9.117 9.024z"
+            fill="currentColor" />
+        </svg>
+        WhatsApp <strong>Sender</strong>
+        <span class="safe-badge">🛡 Modo Seguro</span>
+      </div>
+    </header>
+
+    <!-- ══ MAIN GRID ════════════════════════════════════════════════════ -->
+    <main class="main-grid">
+
+      <!-- ── Col Esquerda ─────────────────────────────────────────────── -->
+      <div class="col-left">
+
+        <!-- Passo 1: CSV -->
+        <section class="card">
+          <div class="card-header">
+            <span class="step-n">1</span>
+            <h2>Importar Planilha CSV</h2>
+          </div>
+          <div class="upload-zone" id="upload-zone">
+            <input type="file" id="csv-input" accept=".csv" hidden />
+            <div class="upload-icon">📂</div>
+            <p class="upload-title">Arraste o CSV aqui</p>
+            <p class="upload-sub">ou <button class="link-btn" id="browse-btn">clique para selecionar</button></p>
+            <p class="upload-hint">Colunas: <code>nome</code>, <code>genero</code>, <code>numero</code></p>
+          </div>
+          <div id="upload-info" class="upload-info hidden">
+            <span class="badge-green" id="badge-count">0 contatos</span>
+            <button class="btn-ghost btn-sm" id="btn-clear">Limpar</button>
+          </div>
+        </section>
+
+        <!-- Info segurança -->
+        <div class="info-box">
+          <div class="info-icon">🛡</div>
+          <div>
+            <strong>100% Seguro</strong>
+            <p>Abre o WhatsApp Web com a mensagem já escrita. Você apenas clica em <em>Enviar</em>. Nenhuma automação,
+              nenhum risco de ban.</p>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ── Col Direita ─────────────────────────────────────────────── -->
+      <div class="col-right">
+
+        <!-- Passo 2: Template -->
+        <section class="card">
+          <div class="card-header">
+            <span class="step-n">2</span>
+            <h2>Mensagem Personalizada</h2>
+          </div>
+          <div class="chips-row">
+            <span class="chip-label">Variáveis:</span>
+            <button class="chip" data-var="{nome}">{nome}</button>
+            <button class="chip" data-var="{saudacao}">{saudacao}</button>
+            <button class="chip" data-var="{aluno}">{aluno}</button>
+            <button class="chip" data-var="{aprovado}">{aprovado}</button>
+            <button class="chip" data-var="{artigo}">{artigo}</button>
+          </div>
+          <textarea id="msg-tpl" rows="7"
+            placeholder="Ex: {saudacao} {nome}! 🎉&#10;&#10;Você foi {aprovado} no processo seletivo!"></textarea>
+
+          <div class="preview-grid">
+            <div class="preview-box">
+              <p class="preview-lbl">👩 Feminino</p>
+              <p id="prev-f" class="preview-txt"></p>
+            </div>
+            <div class="preview-box">
+              <p class="preview-lbl">👨 Masculino</p>
+              <p id="prev-m" class="preview-txt"></p>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- ══ TABELA ════════════════════════════════════════════════════════ -->
+    <section class="card full hidden" id="card-table">
+      <div class="card-header">
+        <span class="step-n">3</span>
+        <h2>Contatos <span class="badge-neutral" id="badge-total">0</span></h2>
+        <div class="header-actions">
+          <button class="btn-ghost btn-sm" id="btn-all">Todos</button>
+          <button class="btn-ghost btn-sm" id="btn-none">Nenhum</button>
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th><input type="checkbox" id="chk-all" /></th>
+              <th>#</th>
+              <th>Nome</th>
+              <th>Gênero</th>
+              <th>Número</th>
+              <th>Saudação</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ══ INICIAR ═══════════════════════════════════════════════════════ -->
+    <section class="card full hidden" id="card-start">
+      <div class="start-row">
+        <div class="start-info">
+          <span id="sel-count" class="count-big">0</span>
+          <span class="count-label">contato(s) selecionado(s)</span>
+        </div>
+        <button class="btn-launch" id="btn-launch" disabled>
+          🚀 Iniciar Envios
+        </button>
+      </div>
+    </section>
+
+  </div><!-- /.screen-setup -->
+
+
+  <!-- ══════════════════════════════════════════════════════════════════════
+       TELA DE ENVIO
+  ════════════════════════════════════════════════════════════════════════ -->
+  <div class="app-wrap hidden" id="screen-send">
+
+    <header class="app-header">
+      <div class="header-logo">
+        <svg viewBox="0 0 24 24" class="logo-svg">
+          <path
+            d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"
+            fill="currentColor" />
+          <path
+            d="M11.939 1C5.896 1 1 5.896 1 11.939c0 2.087.581 4.038 1.591 5.7L1 23l5.527-1.55A10.892 10.892 0 0011.94 23C17.98 23 23 18.08 23 11.939 23 5.897 17.98 1 11.939 1zm0 19.963a9.021 9.021 0 01-4.601-1.26l-.33-.196-3.28.919.92-3.203-.213-.344a9.012 9.012 0 01-1.459-4.94c0-4.984 4.056-9.04 9.04-9.04 4.984 0 9.04 4.056 9.04 9.04 0 4.984-4.056 9.024-9.117 9.024z"
+            fill="currentColor" />
+        </svg>
+        WhatsApp <strong>Sender</strong>
+      </div>
+      <button class="btn-ghost btn-sm" id="btn-voltar">← Voltar</button>
+    </header>
+
+    <!-- ── Barra de progresso topo ────────────────────────────────────── -->
+    <div class="progress-top">
+      <div class="progress-top-fill" id="prog-fill"></div>
+    </div>
+
+    <!-- ── Painel principal ───────────────────────────────────────────── -->
+    <div class="send-layout">
+
+      <!-- Card do contato atual -->
+      <div class="contact-card" id="contact-card">
+        <div class="contact-avatar" id="avatar">?</div>
+        <div class="contact-info">
+          <h3 id="send-nome">—</h3>
+          <div class="contact-meta">
+            <span id="send-num" class="send-num">—</span>
+            <span id="send-gen" class="send-gen"></span>
+          </div>
+        </div>
+        <div class="contact-status-badge" id="contact-status"></div>
+      </div>
+
+      <!-- Mensagem que será enviada -->
+      <div class="msg-preview-send">
+        <div class="msg-bubble" id="msg-bubble"></div>
+      </div>
+
+      <!-- Ações -->
+      <div class="send-actions" id="send-actions-area">
+        <button class="btn-wa" id="btn-open-wa">
+          <svg viewBox="0 0 24 24" width="20" height="20">
+            <path
+              d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"
+              fill="currentColor" />
+            <path
+              d="M11.939 1C5.896 1 1 5.896 1 11.939c0 2.087.581 4.038 1.591 5.7L1 23l5.527-1.55A10.892 10.892 0 0011.94 23C17.98 23 23 18.08 23 11.939 23 5.897 17.98 1 11.939 1zm0 19.963a9.021 9.021 0 01-4.601-1.26l-.33-.196-3.28.919.92-3.203-.213-.344a9.012 9.012 0 01-1.459-4.94c0-4.984 4.056-9.04 9.04-9.04 4.984 0 9.04 4.056 9.04 9.04 0 4.984-4.056 9.024-9.117 9.024z"
+              fill="currentColor" />
+          </svg>
+          Abrir no WhatsApp Web
+        </button>
+        <div class="after-send hidden" id="after-send">
+          <p class="after-hint">Enviou a mensagem no WhatsApp? Clique abaixo para continuar.</p>
+          <div class="after-btns">
+            <button class="btn-done" id="btn-sent">✅ Enviado — Próximo</button>
+            <button class="btn-skip" id="btn-skip">⏭ Pular</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fila lateral -->
+      <div class="queue-panel">
+        <h4 class="queue-title">Fila de Envio</h4>
+        <div class="queue-stats">
+          <span class="qs ok">✅ <span id="qs-ok">0</span></span>
+          <span class="qs skip">⏭ <span id="qs-skip">0</span></span>
+          <span class="qs rem">📋 <span id="qs-rem">0</span> restantes</span>
+        </div>
+        <ul class="queue-list" id="queue-list"></ul>
+      </div>
+
+    </div>
+
+    <!-- ── Concluído ──────────────────────────────────────────────────── -->
+    <div class="done-screen hidden" id="done-screen">
+      <div class="done-emoji">🎉</div>
+      <h2>Envios concluídos!</h2>
+      <div class="done-stats">
+        <div class="done-stat"><span id="done-ok">0</span><label>Enviadas</label></div>
+        <div class="done-stat"><span id="done-skip">0</span><label>Puladas</label></div>
+        <div class="done-stat"><span id="done-total">0</span><label>Total</label></div>
+      </div>
+      <button class="btn-launch" id="btn-restart">↩ Nova Sessão</button>
+    </div>
+
+  </div><!-- /#screen-send -->
+
+  <script src="app.js"></script>
+</body>
+
+</html>
