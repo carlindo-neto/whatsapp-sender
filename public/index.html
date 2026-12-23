@@ -82,24 +82,17 @@
             <span class="step-n">2</span>
             <h2>Mensagem Personalizada</h2>
           </div>
-          <div class="chips-row">
-            <span class="chip-label">Variáveis:</span>
-            <button class="chip" data-var="{nome}">{nome}</button>
-            <button class="chip" data-var="{saudacao}">{saudacao}</button>
-            <button class="chip" data-var="{aluno}">{aluno}</button>
-            <button class="chip" data-var="{aprovado}">{aprovado}</button>
-            <button class="chip" data-var="{artigo}">{artigo}</button>
-          </div>
+          <div class="chips-row" id="chips-row"></div>
           <textarea id="msg-tpl" rows="7"
             placeholder="Ex: {saudacao} {nome}! 🎉&#10;&#10;Você foi {aprovado} no processo seletivo!"></textarea>
 
           <div class="preview-grid">
             <div class="preview-box">
-              <p class="preview-lbl">👩 Feminino</p>
+              <p class="preview-lbl" id="prev-lbl-1"></p>
               <p id="prev-f" class="preview-txt"></p>
             </div>
             <div class="preview-box">
-              <p class="preview-lbl">👨 Masculino</p>
+              <p class="preview-lbl" id="prev-lbl-2"></p>
               <p id="prev-m" class="preview-txt"></p>
             </div>
           </div>
@@ -121,14 +114,7 @@
       <div class="table-scroll">
         <table class="tbl">
           <thead>
-            <tr>
-              <th><input type="checkbox" id="chk-all" /></th>
-              <th>#</th>
-              <th>Nome</th>
-              <th>Gênero</th>
-              <th>Número</th>
-              <th>Saudação</th>
-            </tr>
+            <tr id="thead-row"></tr>
           </thead>
           <tbody id="tbody"></tbody>
         </table>

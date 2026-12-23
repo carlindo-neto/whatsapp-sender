@@ -10,7 +10,22 @@ let idxAtual = 0;         // posição na fila
 let qtdOk = 0;
 let qtdSkip = 0;
 
-// ─── Personalização ─────────────────────────────────────────────────────────
+// ─── Colunas dinâmicas ──────────────────────────────────────────────────────
+let colunas = [];         // [{ titulo: 'Nome Completo', chave: 'nome_completo' }]
+const COLUNAS_PADRAO = [
+    { titulo: 'nome', chave: 'nome' },
+    { titulo: 'genero', chave: 'genero' },
+    { titulo: 'numero', chave: 'numero' },
+];
+
+// "Nome Completo" → "nome_completo" (sem acento, minúsculo)
+function slug(s) {
+    return String(s || '').trim().toLowerCase()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+}
+
+// ─── Variáveis automáticas por gênero (usadas só se existir coluna genero) ──
 function vars(genero) {
     const m = /^m/i.test((genero || '').trim());
     return {
@@ -20,41 +35,81 @@ function vars(genero) {
         artigo: m ? 'o' : 'a',
     };
 }
+const TAGS_GENERO = ['saudacao', 'aluno', 'aprovado', 'artigo'];
 
+function temGenero() { return colunas.some(c => c.chave === 'genero'); }
+
+// Substitui {coluna} por qualquer coluna do CSV (ignora maiúsc./acentos).
+// Tags desconhecidas são mantidas como estão.
 function personalizar(tpl, contato) {
-    const v = vars(contato.genero);
-    return tpl
-        .replace(/\{nome\}/gi, contato.nome || '')
-        .replace(/\{saudacao\}/gi, v.saudacao)
-        .replace(/\{aluno\}/gi, v.aluno)
-        .replace(/\{aprovado\}/gi, v.aprovado)
-        .replace(/\{artigo\}/gi, v.artigo)
-        .replace(/\{numero\}/gi, contato.numero || '');
+    const gen = vars(contato.genero);
+    return tpl.replace(/\{([^{}]+)\}/g, (orig, tag) => {
+        const k = slug(tag);
+        if (Object.prototype.hasOwnProperty.call(contato, k) && k !== '_dados') return contato[k];
+        if (TAGS_GENERO.includes(k)) return gen[k];
+        return orig;
+    });
 }
 
-// ─── Parse CSV puro ──────────────────────────────────────────────────────────
+// ─── Parse CSV (aspas, vírgula ou ponto-e-vírgula, colunas livres) ──────────
+function dividirLinha(linha, sep) {
+    const out = [];
+    let cur = '', aspas = false;
+    for (let i = 0; i < linha.length; i++) {
+        const ch = linha[i];
+        if (aspas) {
+            if (ch === '"' && linha[i + 1] === '"') { cur += '"'; i++; }
+            else if (ch === '"') aspas = false;
+            else cur += ch;
+        } else if (ch === '"') aspas = true;
+        else if (ch === sep) { out.push(cur.trim()); cur = ''; }
+        else cur += ch;
+    }
+    out.push(cur.trim());
+    return out;
+}
+
+const ALIAS_NUMERO = ['numero', 'number', 'telefone', 'phone', 'fone', 'cel', 'celular', 'whatsapp', 'tel'];
+const ALIAS_NOME = ['nome', 'name'];
+const ALIAS_GENERO = ['genero', 'gender', 'sexo'];
+
 function parseCSV(texto) {
-    const linhas = texto.trim().split(/\r?\n/);
+    const linhas = texto.replace(/^\uFEFF/, '').trim().split(/\r?\n/).filter(l => l.trim());
     if (linhas.length < 2) return [];
 
-    // Detectar separador (vírgula ou ponto-e-vírgula)
-    const cabecalhoRaw = linhas[0];
-    const sep = cabecalhoRaw.includes(';') ? ';' : ',';
+    const sep = linhas[0].includes(';') ? ';' : ',';
+    const titulos = dividirLinha(linhas[0], sep);
 
-    const cabecalho = cabecalhoRaw.split(sep).map(c => c.trim().toLowerCase()
-        .replace('ê', 'e').replace('ú', 'u').replace('ó', 'o').replace('â', 'a'));
+    // Chaves únicas por coluna
+    const usadas = {};
+    colunas = titulos.map((t, i) => {
+        let k = slug(t) || `col${i + 1}`;
+        if (usadas[k]) k = `${k}_${++usadas[k]}`; else usadas[k] = 1;
+        return { titulo: t, chave: k };
+    });
 
-    const idxNome = cabecalho.findIndex(c => ['nome', 'name'].includes(c));
-    const idxGenero = cabecalho.findIndex(c => ['genero', 'gender', 'sexo'].includes(c));
-    const idxNumero = cabecalho.findIndex(c => ['numero', 'number', 'telefone', 'phone', 'fone', 'cel', 'celular'].includes(c));
+    // Mapear colunas essenciais para nome / genero / numero
+    const achar = (aliases) => colunas.find(c => aliases.includes(c.chave));
+    let cNum = achar(ALIAS_NUMERO);
+    if (!cNum) { // fallback: coluna cujos valores parecem telefone
+        const amostra = linhas.slice(1, 6).map(l => dividirLinha(l, sep));
+        const i = colunas.findIndex((_, j) => amostra.length && amostra.every(r => (r[j] || '').replace(/\D/g, '').length >= 10));
+        if (i >= 0) cNum = colunas[i];
+    }
+    if (!cNum) { alert('Não encontrei a coluna de telefone. Nomeie-a como "numero", "telefone" ou "celular".'); return []; }
+    const cNome = achar(ALIAS_NOME);
+    const cGen = achar(ALIAS_GENERO);
 
     const res = [];
     for (let i = 1; i < linhas.length; i++) {
-        const cols = linhas[i].split(sep).map(c => c.trim().replace(/^"|"$/g, ''));
-        const nome = idxNome >= 0 ? cols[idxNome] || '' : '';
-        const genero = idxGenero >= 0 ? cols[idxGenero] || '' : '';
-        const numero = idxNumero >= 0 ? cols[idxNumero] || '' : '';
-        if (nome || numero) res.push({ nome, genero, numero });
+        const cols = dividirLinha(linhas[i], sep);
+        const c = {};
+        colunas.forEach((col, j) => { c[col.chave] = cols[j] || ''; });
+        // Atalhos usados pelo resto do app
+        c.numero = c[cNum.chave];
+        c.nome = cNome ? c[cNome.chave] : '';
+        c.genero = cGen ? c[cGen.chave] : '';
+        if (c.numero) res.push(c);
     }
     return res;
 }
@@ -74,35 +129,57 @@ function gerarUrlWA(numero, mensagem) {
     return `https://web.whatsapp.com/send?phone=${num}&text=${txt}`;
 }
 
+// ─── Chips de tags (um por coluna do CSV) ────────────────────────────────────
+function renderChips() {
+    const cols = colunas.length ? colunas : COLUNAS_PADRAO;
+    const tags = cols.map(c => c.chave);
+    if (colunas.length ? temGenero() : true) tags.push(...TAGS_GENERO);
+    const row = document.getElementById('chips-row');
+    row.innerHTML = '<span class="chip-label">Tags:</span>' + tags.map(t =>
+        `<button type="button" class="chip" data-var="{${t}}" title="${TAGS_GENERO.includes(t) ? 'Varia conforme o gênero' : 'Coluna do CSV'}">{${t}}</button>`
+    ).join('');
+}
+
 // ─── Preview do template ─────────────────────────────────────────────────────
 function atualizarPreview() {
     const tpl = document.getElementById('msg-tpl').value;
-    const f = { nome: 'Maria Santos', genero: 'F', numero: '' };
-    const m = { nome: 'Carlos Oliveira', genero: 'M', numero: '' };
-    document.getElementById('prev-f').textContent = personalizar(tpl, f);
-    document.getElementById('prev-m').textContent = personalizar(tpl, m);
+    let a, b;
+    if (todosContatos.length) {
+        a = todosContatos[0];
+        b = todosContatos[1] || todosContatos[0];
+    } else {
+        a = { nome: 'Maria Santos', genero: 'F', numero: '5511999990000' };
+        b = { nome: 'Carlos Oliveira', genero: 'M', numero: '5511988880000' };
+    }
+    document.getElementById('prev-lbl-1').textContent = `👁 ${a.nome || a.numero}`;
+    document.getElementById('prev-lbl-2').textContent = `👁 ${b.nome || b.numero}`;
+    document.getElementById('prev-f').textContent = personalizar(tpl, a);
+    document.getElementById('prev-m').textContent = personalizar(tpl, b);
 }
 
-// ─── Renderizar tabela de contatos ───────────────────────────────────────────
+// ─── Renderizar tabela de contatos (colunas dinâmicas) ──────────────────────
 function renderTabela() {
+    document.getElementById('thead-row').innerHTML =
+        '<th><input type="checkbox" id="chk-all" checked /></th><th>#</th>' +
+        colunas.map(c => `<th>${esc(c.titulo)}</th>`).join('');
+    document.getElementById('chk-all').addEventListener('change', function () {
+        document.querySelectorAll('.chk-c').forEach(c => c.checked = this.checked);
+        atualizarContador();
+    });
+
     const tbody = document.getElementById('tbody');
     tbody.innerHTML = '';
-
     todosContatos.forEach((c, i) => {
-        const masculino = /^m/i.test((c.genero || '').trim());
         const tr = document.createElement('tr');
-        tr.innerHTML = `
-      <td><input type="checkbox" class="chk-c" data-i="${i}" checked /></td>
-      <td style="color:var(--faint)">${i + 1}</td>
-      <td><strong>${esc(c.nome)}</strong></td>
-      <td class="${masculino ? 'gm' : 'gf'}">${masculino ? '♂ M' : '♀ F'}</td>
-      <td style="font-family:monospace;color:var(--muted)">${esc(c.numero)}</td>
-      <td style="color:var(--accent);font-weight:500">${vars(c.genero).saudacao}</td>
-    `;
+        tr.innerHTML = `<td><input type="checkbox" class="chk-c" data-i="${i}" checked /></td>
+      <td style="color:var(--faint)">${i + 1}</td>` +
+            colunas.map(col => `<td>${esc(c[col.chave])}</td>`).join('');
         tbody.appendChild(tr);
     });
 
     document.querySelectorAll('.chk-c').forEach(c => c.addEventListener('change', atualizarContador));
+    renderChips();
+    atualizarPreview();
     atualizarContador();
 }
 
@@ -157,18 +234,14 @@ function setupUpload() {
 
 // ─── Seleção em bloco ────────────────────────────────────────────────────────
 function setupSelecao() {
-    document.getElementById('chk-all').addEventListener('change', function () {
-        document.querySelectorAll('.chk-c').forEach(c => c.checked = this.checked);
-        atualizarContador();
-    });
     document.getElementById('btn-all').addEventListener('click', () => {
         document.querySelectorAll('.chk-c').forEach(c => c.checked = true);
-        document.getElementById('chk-all').checked = true;
+        const ca = document.getElementById('chk-all'); if (ca) ca.checked = true;
         atualizarContador();
     });
     document.getElementById('btn-none').addEventListener('click', () => {
         document.querySelectorAll('.chk-c').forEach(c => c.checked = false);
-        document.getElementById('chk-all').checked = false;
+        const cb = document.getElementById('chk-all'); if (cb) cb.checked = false;
         atualizarContador();
     });
 }
@@ -328,20 +401,21 @@ function setupEnvio() {
     document.getElementById('btn-launch').addEventListener('click', iniciarEnvio);
 }
 
-// ─── Chips de variável ───────────────────────────────────────────────────────
+// ─── Chips de variável (delegação: chips são recriados a cada CSV) ──────────
 function setupChips() {
-    document.querySelectorAll('.chip').forEach(chip => {
-        chip.addEventListener('click', () => {
-            const ta = document.getElementById('msg-tpl');
-            const v = chip.dataset.var;
-            const start = ta.selectionStart;
-            const end = ta.selectionEnd;
-            ta.value = ta.value.slice(0, start) + v + ta.value.slice(end);
-            ta.selectionStart = ta.selectionEnd = start + v.length;
-            ta.focus();
-            atualizarPreview();
-            atualizarContador();
-        });
+    renderChips();
+    document.getElementById('chips-row').addEventListener('click', (e) => {
+        const chip = e.target.closest('.chip');
+        if (!chip) return;
+        const ta = document.getElementById('msg-tpl');
+        const v = chip.dataset.var;
+        const start = ta.selectionStart;
+        const end = ta.selectionEnd;
+        ta.value = ta.value.slice(0, start) + v + ta.value.slice(end);
+        ta.selectionStart = ta.selectionEnd = start + v.length;
+        ta.focus();
+        atualizarPreview();
+        atualizarContador();
     });
 }
 
